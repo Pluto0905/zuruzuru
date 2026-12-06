@@ -1,0 +1,222 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>ズルズル選手権</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Dela+Gothic+One&family=M+PLUS+Rounded+1c:wght@500;800&display=swap" rel="stylesheet">
+<style>
+:root{--red:#c8201e;--ink:#2a1608;--soup:#e9a54b;--cream:#fff4dc;--noodle:#f6dc8a}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--red);color:var(--ink);font:16px/1.5 "M PLUS Rounded 1c",sans-serif;overflow-x:clip;-webkit-user-select:none;user-select:none}
+header{padding:14px max(4vw,14px) 8px;color:#fff;display:flex;flex-wrap:wrap;gap:8px 16px;align-items:baseline;justify-content:space-between}
+h1{font:400 clamp(28px,6vw,44px)/1.05 "Dela Gothic One",sans-serif;margin:0;letter-spacing:.02em}
+header p{margin:0;opacity:.9;font-size:14px}
+main{display:grid;grid-template-columns:minmax(0,1.6fr) minmax(0,1fr);gap:14px;padding:0 max(4vw,14px) 24px;max-width:1240px;margin:0 auto}
+@media(max-width:760px){main{grid-template-columns:minmax(0,1fr)}}
+.stage{background:var(--cream);border-radius:22px;padding:12px;box-shadow:0 6px 0 #7e100f}
+.fig{position:relative;height:min(62vh,520px);min-height:340px;touch-action:none;cursor:pointer}
+.fig canvas{position:absolute;inset:0;width:100%;height:100%}
+.hud{display:flex;gap:10px;align-items:center;margin-top:10px}
+.meter{flex:1;height:22px;border-radius:11px;background:#f0dfbf;overflow:hidden;position:relative}
+.meter i{position:absolute;inset:0 auto 0 0;width:0;background:linear-gradient(90deg,#58b368,#f2c230 60%,#e0301e)}
+.hud b{font-weight:800;white-space:nowrap;font-variant-numeric:tabular-nums}
+#msg{position:absolute;inset:0;display:grid;place-items:center;text-align:center;pointer-events:none;font:400 clamp(26px,6vw,48px)/1.15 "Dela Gothic One",sans-serif;color:var(--red);text-shadow:0 3px 0 #fff}
+#msg small{display:block;font:800 16px "M PLUS Rounded 1c";color:var(--ink);text-shadow:none;margin-top:8px}
+aside{display:flex;flex-direction:column;gap:14px}
+.card{background:var(--cream);border-radius:18px;padding:14px 16px;box-shadow:0 5px 0 #7e100f}
+.card h2{margin:0 0 8px;font:400 20px "Dela Gothic One",sans-serif}
+label{font-weight:800;font-size:14px}
+input{width:100%;font:16px inherit;padding:10px 12px;border-radius:10px;border:2px solid #d9c49b;background:#fff;margin:4px 0 10px;font-family:inherit}
+button{font:800 16px "M PLUS Rounded 1c",sans-serif;min-height:46px;padding:0 18px;border-radius:12px;border:0;background:var(--red);color:#fff;cursor:pointer;box-shadow:0 4px 0 #7e100f}
+button:active{transform:translateY(2px);box-shadow:0 2px 0 #7e100f}
+button:disabled{opacity:.45;cursor:default}
+button.sub{background:#fff;color:var(--ink);box-shadow:0 4px 0 #d9c49b}
+.row{display:flex;gap:8px;flex-wrap:wrap}
+.link{display:flex;gap:8px}.link input{margin:0;font-size:13px}
+ol{margin:0;padding:0;list-style:none}
+li{display:grid;grid-template-columns:auto minmax(0,1fr) auto;gap:4px 10px;align-items:center;padding:7px 0;border-bottom:1px dashed #e2cfa7}
+li:last-child{border:0}
+li .nm{font-weight:800;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+li .st{font-size:13px;white-space:nowrap}
+li .bar{grid-column:1/-1;height:6px;border-radius:3px;background:#f0dfbf;overflow:hidden}
+li .bar i{display:block;height:100%;background:var(--soup)}
+.dot{width:12px;height:12px;border-radius:50%}
+.how{font-size:14px;margin:0;padding-left:1.2em}
+#status{font-size:13px;opacity:.8;margin-top:6px}
+:focus-visible{outline:3px solid #2a7de1;outline-offset:2px}
+</style>
+</head>
+<body>
+<header><h1>ズルズル選手権</h1><p>麺を最後まですすれ。ちぎれたら負け。</p></header>
+<main>
+<section class="stage">
+  <div class="fig" id="fig"><canvas id="cv"></canvas><div id="msg"></div></div>
+  <div class="hud"><span>張り</span><div class="meter"><i id="tm"></i></div><b id="len">0 / 150cm</b></div>
+</section>
+<aside>
+  <div class="card" id="lobby">
+    <h2>部屋</h2>
+    <label for="nm">なまえ</label>
+    <input id="nm" maxlength="12" placeholder="例：すすり名人">
+    <div id="hostBox" class="row"><button id="mk">部屋をつくる</button><button class="sub" id="solo">ひとりで練習</button></div>
+    <div id="shareBox" hidden>
+      <label>このリンクを友だちに送る</label>
+      <div class="link"><input id="url" readonly><button class="sub" id="cp">コピー</button></div>
+    </div>
+    <div class="row" style="margin-top:10px"><button id="go" hidden>全員スタート</button></div>
+    <div id="status"></div>
+  </div>
+  <div class="card"><h2>選手</h2><ol id="pl"><li><span></span><span class="nm">まだだれもいません</span></li></ol></div>
+  <div class="card"><h2>あそびかた</h2>
+    <ul class="how"><li style="display:list-item;border:0;padding:2px 0">画面を長押し（PCはスペースキー）ですする。</li>
+    <li style="display:list-item;border:0;padding:2px 0">速くすするほど麺が張る。張りが限界でちぎれる。</li>
+    <li style="display:list-item;border:0;padding:2px 0">赤い「コシ」部分は特に張りやすい。離して休もう。</li>
+    <li style="display:list-item;border:0;padding:2px 0">150cm 先に食べきった人が勝ち。</li></ul></div>
+</aside>
+</main>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/peerjs/1.5.4/peerjs.min.js"></script>
+<script>
+{
+const $=id=>document.getElementById(id);
+const cv=$('cv'),ctx=cv.getContext('2d'),fig=$('fig');
+const LEN=150,COLORS=['#c8201e','#2a7de1','#2f9e44','#e67700','#9c36b5','#0b7285','#d6336c','#5c940d'];
+const esc=s=>String(s).replace(/[&<>"']/g,c=>'&#'+c.charCodeAt(0)+';');
+let name=localStorage.getItem('zz-name')||'';$('nm').value=name;
+$('nm').oninput=()=>{name=$('nm').value.trim();try{localStorage.setItem('zz-name',name)}catch(e){};sendMe()};
+
+// ---- game state
+let me={st:'idle',pos:0,ten:0,time:0};let holding=false,v=0,t0=0,knots=[],seed=1,cd=0,lastT=performance.now();
+function rnd(){seed=(seed*16807)%2147483647;return seed/2147483647}
+function makeKnots(s){seed=s||1;knots=[];let p=12;while(p<LEN-8){p+=8+rnd()*18;knots.push([p,p+3+rnd()*5])}}
+makeKnots(7);
+function inKnot(p){return knots.some(k=>p>=k[0]&&p<=k[1])}
+function startRound(s,delay){makeKnots(s);me={st:'count',pos:0,ten:0,time:0};v=0;cd=performance.now()+delay;sendMe()}
+function tick(now){
+  const dt=Math.min(.05,(now-lastT)/1000);lastT=now;
+  if(me.st==='count'&&now>=cd){me.st='play';t0=now}
+  if(me.st==='play'){
+    v=holding?Math.min(42,v+70*dt):Math.max(0,v-140*dt);
+    const k=inKnot(me.pos)?2.1:1;
+    const target=Math.min(130,v*2*k+(holding?6:0));
+    me.ten+=(target-me.ten)*Math.min(1,dt*(target>me.ten?3.2:5));
+    me.pos+=v*dt;me.time=(now-t0)/1000;
+    if(me.ten>=100){me.st='broke';me.ten=100;navigator.vibrate&&navigator.vibrate(300)}
+    else if(me.pos>=LEN){me.pos=LEN;me.st='done'}
+    if(me.st!=='play')sendMe(true);
+  }else if(me.st!=='broke'){me.ten=Math.max(0,me.ten-60*dt)}
+  draw(now);hud(now);throttleSend(now);requestAnimationFrame(tick);
+}
+// ---- drawing
+let W=0,H=0;
+const ro=new ResizeObserver(()=>{const r=fig.getBoundingClientRect(),d=devicePixelRatio||1;W=r.width;H=r.height;cv.width=W*d;cv.height=H*d;ctx.setTransform(d,0,0,d,0,0)});ro.observe(fig);
+function draw(now){
+  if(!W)return;ctx.clearRect(0,0,W,H);
+  const cx=W/2,by=H*.72,bw=Math.min(W*.42,230),mouthY=H*.16;
+  // steam
+  ctx.strokeStyle='rgba(180,140,90,.25)';ctx.lineWidth=5;ctx.lineCap='round';
+  for(let i=-1;i<=1;i++){ctx.beginPath();for(let y=0;y<60;y+=4){const x=cx+i*bw*.55+Math.sin(y/9+now/400+i)*8;y?ctx.lineTo(x,by-40-y):ctx.moveTo(x,by-40-y)}ctx.stroke()}
+  // face
+  const fr=Math.min(W,H)*.14;ctx.fillStyle='#ffd9a8';ctx.beginPath();ctx.arc(cx,mouthY-fr*.35,fr,0,7);ctx.fill();
+  ctx.fillStyle='rgba(0,0,0,.08)';ctx.beginPath();ctx.arc(cx,mouthY-fr*.35+fr*.12,fr*.95,0,Math.PI);ctx.fill();
+  ctx.fillStyle=me.ten>75?'#e0301e':'#ff9a8a';ctx.globalAlpha=.6;[-1,1].forEach(s=>{ctx.beginPath();ctx.ellipse(cx+s*fr*.55,mouthY-fr*.3,fr*.18,fr*.11,0,0,7);ctx.fill()});ctx.globalAlpha=1;
+  ctx.fillStyle=ctx.strokeStyle='#2a1608';ctx.lineWidth=4;
+  if(me.st==='broke'){[-1,1].forEach(s=>{const ex=cx+s*fr*.38,ey=mouthY-fr*.65;ctx.beginPath();ctx.moveTo(ex-7,ey-7);ctx.lineTo(ex+7,ey+7);ctx.moveTo(ex+7,ey-7);ctx.lineTo(ex-7,ey+7);ctx.stroke()})}
+  else [-1,1].forEach(s=>{ctx.beginPath();if(holding&&me.st==='play'){ctx.moveTo(cx+s*fr*.38-8,mouthY-fr*.65);ctx.lineTo(cx+s*fr*.38+8,mouthY-fr*.65)}else ctx.arc(cx+s*fr*.38,mouthY-fr*.65,4.5,0,7);ctx.stroke();ctx.fill()});
+  ctx.fillStyle='#7a1d14';ctx.beginPath();ctx.ellipse(cx,mouthY,holding?9:14,holding?7:9,0,0,7);ctx.fill();
+  // bowl back + soup
+  ctx.fillStyle='#8a1a12';ctx.beginPath();ctx.ellipse(cx,by,bw,bw*.22,0,0,7);ctx.fill();
+  ctx.fillStyle=getComputedStyle(document.body).getPropertyValue('--soup');ctx.beginPath();ctx.ellipse(cx,by+3,bw*.92,bw*.18,0,0,7);ctx.fill();
+  // noodle pile in bowl
+  const left=1-me.pos/LEN;ctx.strokeStyle='#f6dc8a';ctx.lineWidth=4;
+  for(let i=0;i<Math.ceil(14*left);i++){ctx.beginPath();const ox=cx+(i%5-2)*bw*.28,oy=by+((i*7)%5-2)*4;ctx.moveTo(ox-bw*.25,oy);ctx.quadraticCurveTo(ox,oy-10-(i%3)*4,ox+bw*.25,oy+2);ctx.stroke()}
+  ctx.fillStyle='#f3f0e6';ctx.beginPath();ctx.ellipse(cx+bw*.45,by-2,bw*.16,bw*.06,.3,0,7);ctx.fill();
+  ctx.fillStyle='#b8573a';ctx.beginPath();ctx.ellipse(cx-bw*.45,by,bw*.18,bw*.07,-.2,0,7);ctx.fill();
+  // strand
+  const ten=me.ten/100,brk=me.st==='broke';
+  const wob=(1-ten)*18+(me.st==='play'?Math.sin(now/90)*ten*3:0);
+  const strand=(y0,y1,off)=>{ctx.beginPath();for(let y=y0;y<=y1;y+=3){const p=(y-mouthY)/(by-mouthY);const x=cx+Math.sin(p*9+now/(holding?60:300))*wob*Math.sin(p*Math.PI)+off;y===y0?ctx.moveTo(x,y):ctx.lineTo(x,y)}ctx.stroke()};
+  if(me.st!=='done'){
+    const k=inKnot(me.pos);ctx.lineWidth=7-ten*3;
+    ctx.strokeStyle=brk?'#e8c66a':ten>.75?`rgb(246,${220-ten*120|0},${138-ten*100|0})`:'#f6dc8a';
+    if(brk){const gap=(by-mouthY)*.5;strand(mouthY,gap-6,0);strand(gap+18,by,4)}else strand(mouthY+6,by,0);
+    if(k&&!brk){ctx.fillStyle='#e0301e';ctx.beginPath();ctx.arc(cx,by-12,6,0,7);ctx.fill()}
+  }
+  // bowl front
+  ctx.fillStyle='#c8201e';ctx.beginPath();ctx.moveTo(cx-bw,by);ctx.bezierCurveTo(cx-bw,by+bw*.75,cx+bw,by+bw*.75,cx+bw,by);ctx.ellipse(cx,by,bw,bw*.22,0,0,Math.PI);ctx.fill();
+  ctx.strokeStyle='#fff';ctx.lineWidth=3;ctx.beginPath();for(let i=0;i<8;i++){const x=cx-bw*.6+i*bw*.17;ctx.moveTo(x,by+bw*.2);ctx.lineTo(x+bw*.08,by+bw*.2);ctx.lineTo(x+bw*.08,by+bw*.28)}ctx.stroke();
+  ctx.fillStyle='#7e100f';ctx.fillRect(cx-bw*.3,by+bw*.52,bw*.6,bw*.08);
+}
+function hud(now){
+  $('tm').style.width=me.ten+'%';$('len').textContent=(me.pos|0)+' / '+LEN+'cm';
+  let m='';
+  if(me.st==='idle')m=room?'<span>待機中<small>ホストのスタートを待とう</small></span>':'<span>長押しですする<small>部屋をつくるか、ひとりで練習</small></span>';
+  if(me.st==='count')m=`<span>${Math.ceil((cd-now)/1000)}</span>`;
+  if(me.st==='play'&&me.time<1)m='<span>すすれ！</span>';
+  if(me.st==='broke')m=`<span>ブチッ！<small>${me.pos|0}cm でちぎれた…</small></span>`;
+  if(me.st==='done')m=`<span>完食！<small>${me.time.toFixed(2)} 秒</small></span>`;
+  if($('msg').innerHTML!==m)$('msg').innerHTML=m;
+}
+// ---- input
+const down=e=>{if(e.type==='keydown'){if(e.code!=='Space'||e.target.tagName==='INPUT')return;e.preventDefault()}holding=true};
+const up=e=>{if(e.type==='keyup'&&e.code!=='Space')return;holding=false};
+fig.addEventListener('pointerdown',e=>{fig.setPointerCapture(e.pointerId);down(e)});
+fig.addEventListener('pointerup',up);fig.addEventListener('pointercancel',up);
+addEventListener('keydown',down);addEventListener('keyup',up);addEventListener('blur',()=>holding=false);
+fig.addEventListener('contextmenu',e=>e.preventDefault());
+// ---- networking (PeerJS: ホストが中継)
+let peer=null,room=null,isHost=false,conns=[],hostConn=null,players={},myId='solo';
+function setStatus(t){$('status').textContent=t}
+function snapshot(){return{name:name||'ななし',...me}}
+let lastSend=0;function throttleSend(now){if(now-lastSend>120&&(me.st==='play'||me.st==='count')){lastSend=now;sendMe()}}
+function sendMe(){
+  players[myId]={...snapshot(),c:players[myId]?.c??0};
+  if(isHost)broadcast();else if(hostConn&&hostConn.open)hostConn.send({t:'me',d:snapshot()});
+  renderPlayers();
+}
+function broadcast(extra){const msg=extra||{t:'list',d:players};conns.forEach(c=>c.open&&c.send(msg))}
+function renderPlayers(){
+  const arr=Object.entries(players).map(([id,p])=>({id,...p}));
+  if(!arr.length)return;
+  const rank=p=>p.st==='done'?p.time:p.st==='broke'?1e6-p.pos:5e5-p.pos;
+  arr.sort((a,b)=>rank(a)-rank(b));
+  $('pl').innerHTML=arr.map(p=>{
+    const st={idle:'待機',count:'用意…',play:'ズルズル',done:`完食 ${(+p.time).toFixed(2)}秒`,broke:'ブチッ'}[p.st]||'';
+    return `<li><span class="dot" style="background:${COLORS[(p.c|0)%8]}"></span><span class="nm">${esc(String(p.name).slice(0,12))}${p.id===myId?'（あなた）':''}</span><span class="st">${st}</span><span class="bar"><i style="width:${Math.min(100,(+p.pos||0)/LEN*100)}%;${p.st==='broke'?'background:#aaa':''}"></i></span></li>`}).join('');
+}
+function newPeer(id){return new Peer(id,{debug:0})}
+function host(){
+  if(typeof Peer==='undefined')return setStatus('通信ライブラリを読み込めませんでした');
+  room=Math.random().toString(36).slice(2,8);isHost=true;
+  peer=newPeer('zuruzuru-'+room);setStatus('部屋を準備中…');
+  peer.on('open',id=>{myId=id;players={};players[myId]={...snapshot(),c:0};
+    const u=location.href.split('#')[0]+'#'+room;history.replaceState(null,'','#'+room);$('url').value=u;
+    $('hostBox').hidden=true;$('shareBox').hidden=false;$('go').hidden=false;setStatus('部屋ができた。リンクを送って、そろったらスタート');renderPlayers()});
+  peer.on('connection',c=>{
+    c.on('open',()=>{conns.push(c);players[c.peer]={name:'…',st:'idle',pos:0,ten:0,time:0,c:Object.keys(players).length};broadcast()});
+    c.on('data',m=>{if(m&&m.t==='me'&&players[c.peer]){const d=m.d||{};players[c.peer]={...players[c.peer],name:String(d.name||'ななし').slice(0,12),st:String(d.st),pos:+d.pos||0,ten:+d.ten||0,time:+d.time||0};broadcast();renderPlayers()}});
+    c.on('close',()=>{conns=conns.filter(x=>x!==c);delete players[c.peer];broadcast();renderPlayers()});
+  });
+  peer.on('error',e=>setStatus('エラー: '+e.type));
+}
+function join(code){
+  if(typeof Peer==='undefined')return setStatus('通信ライブラリを読み込めませんでした');
+  room=code;$('hostBox').hidden=true;setStatus('部屋に接続中…');
+  peer=newPeer();
+  peer.on('open',id=>{myId=id;hostConn=peer.connect('zuruzuru-'+code,{reliable:true});
+    hostConn.on('open',()=>{setStatus('参加しました。ホストのスタートを待とう');sendMe()});
+    hostConn.on('data',m=>{if(!m)return;if(m.t==='list'){players=m.d||{};renderPlayers()}if(m.t==='start')startRound(+m.s,3000)});
+    hostConn.on('close',()=>setStatus('ホストとの接続が切れました'))});
+  peer.on('error',e=>setStatus(e.type==='peer-unavailable'?'部屋が見つかりません（ホストが閉じたかも）':'エラー: '+e.type));
+}
+$('mk').onclick=host;
+$('solo').onclick=()=>{players={solo:{...snapshot(),c:0}};startRound(Date.now()%9999+1,3000)};
+$('go').onclick=()=>{const s=Date.now()%99999+1;Object.values(players).forEach(p=>{p.st='count';p.pos=0;p.ten=0;p.time=0});broadcast({t:'start',s});startRound(s,3000);broadcast()};
+$('cp').onclick=()=>{$('url').select();navigator.clipboard?.writeText($('url').value).then(()=>setStatus('コピーしました'),()=>setStatus('リンクを長押ししてコピーしてね'))};
+const code=location.hash.slice(1);if(/^[a-z0-9]{6}$/.test(code))join(code);
+requestAnimationFrame(tick);
+}
+</script>
+</body>
+</html>
